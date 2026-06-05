@@ -1,0 +1,28 @@
+{
+  "name": "@worldmonitor/openclaw-hyperagent",
+  "version": "0.1.0",
+  "description": "OpenClaw plugin exposing HyperAgent browser automation as registered tools",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "postinstall": "npx playwright install chromium"
+  },
+  "openclaw": {
+    "extensions": ["./src/index.ts"],
+    "compat": {
+      "pluginApi": ">=2026.3.24-beta.2",
+      "minGatewayVersion": "2026.3.24-beta.2"
+    }
+  },
+  "dependencies": {
+    "@hyperbrowser/agent": "^0.1.0",
+    "@sinclair/typebox": "^0.32.0",
+    "zod": "^3.23.0"
+  },
+  "peerDependencies": {
+    "openclaw": "*"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

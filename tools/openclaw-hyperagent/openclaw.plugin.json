@@ -1,0 +1,27 @@
+{
+  "id": "hyperagent",
+  "name": "HyperAgent browser tools",
+  "description": "Exposes HyperAgent (Playwright + LLM) browser automation as OpenClaw tools.",
+  "contracts": {
+    "tools": ["browse_web", "extract_from_url"]
+  },
+  "toolMetadata": {
+    "browse_web": { "optional": true },
+    "extract_from_url": { "optional": true }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "provider": {
+        "type": "string",
+        "enum": ["anthropic", "openai", "gemini", "deepseek"],
+        "default": "anthropic"
+      },
+      "model": {
+        "type": "string",
+        "default": "claude-sonnet-4-6"
+      }
+    }
+  }
+}
