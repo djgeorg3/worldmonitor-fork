@@ -1,0 +1,52 @@
+{
+  "task": "Restore OpenClaw and rebuild its model hierarchy",
+  "execution_environment": {
+    "must_run_on": "The Mac Studio that hosts the OpenClaw gateway (OAuth needs a local browser; Ollama models are local)",
+    "workflow": "Explore -> Plan -> Code -> Commit",
+    "reference": "Follow OPENCLAW-RUNBOOK.md in this folder; re-verify against live docs at docs.openclaw.ai before each step"
+  },
+  "phase_0_diagnose": {
+    "goal": "Find out WHY OpenClaw is down before changing config",
+    "commands": ["openclaw doctor", "openclaw gateway status", "openclaw models status", "openclaw logs --tail 100"],
+    "rule": "If the failure is not auth/model related, fix the daemon first and report back before proceeding"
+  },
+  "phase_1_update_dependencies": {
+    "commands": ["openclaw update", "openclaw doctor", "ollama pull llama3.2:3b"],
+    "goal": "OpenClaw CLI/gateway and Ollama runtime current; at least one local model pulled"
+  },
+  "phase_2_auth": {
+    "openai": {
+      "goal": "Fresh OAuth login for the OpenAI Business subscription under a NEW profile id; demote/remove the stale profile via auth.order.openai",
+      "command": "openclaw models auth login --provider openai --profile-id openai:business-2026-08",
+      "never": "Paste or store raw OAuth tokens in prompts, chats, or config files"
+    },
+    "xai": {
+      "goal": "SuperGrok subscription OAuth login",
+      "command": "openclaw models auth login --provider xai --method oauth"
+    }
+  },
+  "phase_3_model_hierarchy": {
+    "primary": "openai/gpt-5.6-sol",
+    "reasoning": "medium (runtime control in agents.defaults; verify exact key via `openclaw config schema`)",
+    "fallbacks": ["xai/grok-4.6", "xai/auto", "ollama/llama3.2:3b"],
+    "utility_model": "ollama/llama3.2:3b",
+    "heartbeat": {
+      "model": "ollama/llama3.2:3b",
+      "every": "30m",
+      "lightContext": true,
+      "isolatedSession": true
+    },
+    "cron_jobs": {
+      "action": "openclaw cron list; set --model ollama/llama3.2:3b on each background job",
+      "strict_local_only": "add fallbacks: [] per job ONLY if the job must never use cloud quota"
+    }
+  },
+  "phase_4_verify_success_criteria": [
+    "openclaw models status shows openai + xai profiles healthy and ollama reachable",
+    "A test message is answered by gpt-5.6-sol (confirm in logs)",
+    "With the openai profile demoted, the same test falls back to grok-4.6",
+    "Next heartbeat run logs the ollama model",
+    "Each cron job resolves to the local model (dry-run)"
+  ],
+  "phase_5_commit": "Commit the updated openclaw.json (secrets stay in the auth store, never in git) with message: 'rebuild model hierarchy: gpt-5.6-sol primary, grok-4.6 fallback, local ollama for heartbeat/cron'"
+}
